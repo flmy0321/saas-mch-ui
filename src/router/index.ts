@@ -8,6 +8,11 @@ import { useSessionStore } from '@/stores/session'
 
 const routes: RouteRecordRaw[] = [
   {
+    path: '/join',
+    component: () => import('@/pages/auth/JoinTeamPage.vue'),
+    meta: { title: '接受邀请', public: true },
+  },
+  {
     path: '/login',
     component: () => import('@/pages/auth/LoginPage.vue'),
     meta: { title: '登录', public: true },
@@ -91,6 +96,16 @@ const routes: RouteRecordRaw[] = [
         path: 'settings/merchant',
         component: () => import('@/pages/settings/MerchantProfilePage.vue'),
         meta: { title: '商户资料', breadcrumb: ['账户设置', '商户资料'] },
+      },
+      {
+        path: 'settings/members',
+        component: () => import('@/pages/settings/TeamPage.vue'),
+        meta: { title: '成员管理', breadcrumb: ['账户设置', '成员管理'] },
+      },
+      {
+        path: 'settings/roles',
+        component: () => import('@/pages/settings/TeamPage.vue'),
+        meta: { title: '角色管理', breadcrumb: ['账户设置', '角色管理'] },
       },
       {
         path: 'settings/security',

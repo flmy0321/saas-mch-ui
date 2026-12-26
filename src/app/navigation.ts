@@ -50,6 +50,8 @@ export const NAVIGATION: NavGroup[] = [
     icon: Settings,
     children: [
       { label: '商户资料', to: '/settings/merchant' },
+      { label: '成员管理', to: '/settings/members' },
+      { label: '角色管理', to: '/settings/roles' },
       { label: '安全设置', to: '/settings/security' },
       { label: '个人设置', to: '/settings/profile' },
     ],

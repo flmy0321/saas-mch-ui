@@ -157,6 +157,8 @@ export interface MerchantApi {
     deliveriesFor(resourceId: string, query?: PageQuery): Promise<DeveloperPage<WebhookDelivery>>
   }
   account: {
+    team: typeof import('../team').getTeam
+    teamWrite: typeof import('../team').updateTeam
     merchant(): Promise<MerchantProfileView>
     me(): Promise<CurrentUser>
     updateMe(input: Pick<CurrentUser, 'name'>): Promise<CurrentUser>

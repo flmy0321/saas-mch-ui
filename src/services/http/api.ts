@@ -1,3 +1,4 @@
+import { getTeam, updateTeam } from '../team'
 import { GLOBAL_SEARCH_VIEW_VERSION, SEARCH_GROUP_STATES, SEARCH_GROUP_TYPES, type GlobalSearchView } from '@/types'
 import {
   API_KEY_STATUSES,
@@ -811,6 +812,8 @@ export const httpApi: MerchantApi = {
       ),
   },
   account: {
+    team: getTeam,
+    teamWrite: updateTeam,
     merchant: async () =>
       parseSingle<MerchantProfileView>(
         await request<unknown>('/account/merchant'),

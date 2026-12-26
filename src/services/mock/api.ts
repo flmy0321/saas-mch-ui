@@ -1057,6 +1057,10 @@ const protectedApi: Omit<MerchantApi, 'auth'> = {
   },
 
   account: {
+    team: async () => ({ owner: false as const, canAccept: false }),
+    teamWrite: async () => {
+      throw Error('请在 HTTP 模式下管理团队')
+    },
     merchant: () => delay(() => ({ viewVersion: MERCHANT_PROFILE_VIEW_VERSION, merchant, asOf: asOf() })),
     me: () => delay(() => currentUser, 150),
     updateMe: (input) =>
