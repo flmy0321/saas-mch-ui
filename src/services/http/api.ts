@@ -247,7 +247,9 @@ const REFUND_TERMINAL = new Set(['SUCCESS', 'FAILED', 'CLOSED'])
 const checkStore = (i: unknown) => checkItem(i, STORE_RULES, '门店')
 const checkApp = (i: unknown) => checkItem(i, APP_RULES, 'App')
 function checkRefund(i: unknown): void {
-  checkItem(i, REFUND_RULES, '退款')
+  const hasReason = typeof i === 'object' && i !== null && 'failReason' in i
+  checkItem(i, hasReason ? { ...REFUND_RULES, failReason: isStrOrNull } : REFUND_RULES, '退款')
+  if (hasReason && i.failReason !== null && i.status !== 'FAILED') throw malformed('退款')
   if (!REFUND_TERMINAL.has(i.status as string) && i.finishedAt !== null) throw malformed('退款')
 }
 

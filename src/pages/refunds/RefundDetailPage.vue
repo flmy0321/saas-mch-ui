@@ -12,6 +12,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import DescriptionList from '@/components/ui/DescriptionList.vue'
 import CopyButton from '@/components/ui/CopyButton.vue'
 import MoneyDisplay from '@/components/business/MoneyDisplay.vue'
+import { refundFailureText } from '@/services/refund/failure'
 import RefundStatusBadge from '@/components/business/RefundStatusBadge.vue'
 import WebhookDeliveryList from '@/components/business/WebhookDeliveryList.vue'
 import { useAsync } from '@/composables/useAsync'
@@ -33,7 +34,7 @@ const items = computed(() => {
     { key: 'merchantRefundNo', label: '商户退款编号', value: x.merchantRefundNo },
     { key: 'paymentId', label: '原支付订单号', value: x.paymentId },
     { key: 'store', label: '门店', value: x.storeName },
-    { key: 'reason', label: '退款原因', value: x.reason ?? '—' },
+    { key: 'reason', label: '申请退款原因', value: x.reason ?? '—' },
     { key: 'createdAt', label: '申请时间', value: formatDateTime(x.createdAt) },
     // finishedAt 仅为 SUCCESS/FAILED/CLOSED 的来源终态时间，其他状态或来源为空时为 null，不推算
     { key: 'finishedAt', label: '终态时间', value: x.finishedAt ? formatDateTime(x.finishedAt) : '—' },
@@ -84,13 +85,10 @@ const statusHint = computed(() => {
     case 'PROCESSING':
     case 'CREATED':
       return '退款正在渠道处理中，通常 1-3 个工作日内完成，结果会通过 Webhook 通知。'
-    // 3.8.4：视图只有状态，没有挂起原因、重试策略或失败原因，不推测也不提示重新发起
     case 'SUSPENDED':
       return '退款已中断，仍占用可退额度。确认结束后，这笔退款将不再继续。'
     case 'CLOSED':
       return '退款已关闭，本笔占用的可退额度已释放。'
-    case 'FAILED':
-      return '退款失败。'
     default:
       return ''
   }
@@ -132,10 +130,20 @@ const statusHint = computed(() => {
             <template v-else>
               <p class="text-[13px] text-muted-foreground">退款金额</p>
               <MoneyDisplay :amount="r.amount" size="xl" class="mt-1 block" />
+              <div
+                v-if="r.status === 'FAILED'"
+                role="alert"
+                class="mt-4 flex items-start gap-2 rounded-md bg-danger-soft px-3 py-3 text-sm leading-relaxed text-danger"
+              >
+                <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <div class="min-w-0">
+                  <p class="font-medium">失败原因</p>
+                  <p class="mt-1 [overflow-wrap:anywhere]">{{ refundFailureText(r) }}</p>
+                </div>
+              </div>
               <p
-                v-if="statusHint"
-                class="mt-4 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-[13px] leading-relaxed"
-                :class="r.status === 'FAILED' ? 'bg-danger-soft text-danger' : 'text-muted-foreground'"
+                v-else-if="statusHint"
+                class="mt-4 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-[13px] leading-relaxed text-muted-foreground"
               >
                 <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />{{ statusHint }}
               </p>

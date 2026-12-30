@@ -695,5 +695,40 @@ await check('空商户门店号无法保存，填入后可正常提交', async (
   assert.equal((sentBody as { expectedConfigurationVersion: string }).expectedConfigurationVersion, '3')
 })
 
+await check('退款失败显示渠道原因，旧单与申请理由分开，拒绝畸形响应', async () => {
+  const { httpApi } = await import('../src/services/http/api')
+  const { refundFailureText } = await import('../src/services/refund/failure')
+  const { classifySuccess } = await import('../src/services/refund/classify')
+  const { tokenStorage } = await import('../src/services/auth/token')
+  const oldFetch = globalThis.fetch
+  const oldGet = tokenStorage.get
+  const at = '2026-12-30T08:00:00.000Z'
+  const row = {
+    id: '8'.repeat(32), paymentId: '1'.repeat(32), merchantRefundNo: 'RF1', status: 'FAILED', amount: '0.01',
+    reason: '测试', createdAt: at, finishedAt: at, storeId: null, storeName: null,
+  }
+  try {
+    tokenStorage.get = () => ({ accessToken: 'test', refreshToken: 'test', accessExpiresAt: Date.now() + 60000, refreshExpiresAt: Date.now() + 120000 })
+    const read = async (fields: Record<string, unknown>) => {
+      globalThis.fetch = async () => Response.json({ viewVersion: 'portal-refund-view/0.1-draft', refund: { ...row, ...fields }, asOf: at })
+      return (await httpApi.refunds.get(row.id)).refund
+    }
+    const failed = await read({ failReason: '余额不足' })
+    assert.equal(failed.reason, '测试')
+    assert.equal(refundFailureText(failed), '余额不足')
+    assert.match(refundFailureText(await read({})), /未留存/)
+    assert.match(refundFailureText(await read({ failReason: null })), /未留存/)
+    assert.equal(refundFailureText(await read({ status: 'SUCCESS' })), '')
+    await assert.rejects(read({ status: 'SUCCESS', failReason: '余额不足' }))
+    await assert.rejects(read({ failReason: {} }))
+    await assert.rejects(read({ unexpected: true }))
+    const result = classifySuccess({ ...failed, merchantOrderNo: null, updatedAt: at, channel: 'WECHAT', progress: [] }, row)
+    assert.deepEqual(result, { kind: 'LOCATED', refundId: row.id, failure: '余额不足' })
+  } finally {
+    tokenStorage.get = oldGet
+    globalThis.fetch = oldFetch
+  }
+})
+
 console.log(`\n${passed} passed, ${failures.length} failed`)
 if (failures.length) process.exit(1)

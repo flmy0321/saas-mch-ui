@@ -156,6 +156,7 @@ const TERMINAL_REFUND = new Set(['SUCCESS', 'FAILED', 'CLOSED'])
 /** 退款精简视图（协议 3.8.4）：finishedAt 只在 SUCCESS/FAILED/CLOSED 取对应终态时间，其他状态为 null */
 function refundViewDto(r: RefundRow): RefundView {
   return {
+    ...(r.status === 'FAILED' ? { failReason: r.failReason } : {}),
     id: r.id,
     merchantRefundNo: r.merchantRefundNo,
     paymentId: r.paymentId,

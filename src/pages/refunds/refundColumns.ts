@@ -2,6 +2,7 @@ import { h } from 'vue'
 import type { ColumnDef } from '@tanstack/vue-table'
 import OrderNumber from '@/components/business/OrderNumber.vue'
 import MoneyDisplay from '@/components/business/MoneyDisplay.vue'
+import { refundFailureText } from '@/services/refund/failure'
 import RefundStatusBadge from '@/components/business/RefundStatusBadge.vue'
 import { formatDateTime } from '@/utils/format'
 import type { RefundView } from '@/types'
@@ -45,7 +46,15 @@ export function buildRefundColumns(opts: { sortable?: boolean; withPayment?: boo
       id: 'status',
       header: '退款状态',
       enableSorting: false,
-      cell: ({ row }) => h(RefundStatusBadge, { status: row.original.status }),
+      cell: ({ row }) => {
+        const badge = h(RefundStatusBadge, { status: row.original.status })
+        const text = refundFailureText(row.original)
+        if (!text) return badge
+        return h('div', { class: 'space-y-1' }, [
+          badge,
+          h('p', { title: text, class: 'max-w-48 truncate text-xs text-danger' }, text),
+        ])
+      },
     },
     {
       id: 'createdAt',

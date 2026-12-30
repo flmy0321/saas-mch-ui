@@ -218,6 +218,8 @@ export interface AppQuery {
 }
 
 export interface RefundView {
+  /** 仅失败时提供，独立于申请理由 reason */
+  failReason?: string | null
   id: string
   /** 可为 null（如非经本门户创建的退款） */
   merchantRefundNo: string | null

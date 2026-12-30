@@ -10,6 +10,7 @@ import Textarea from '@/components/ui/Textarea.vue'
 import RefundSummaryCard from './RefundSummaryCard.vue'
 import { api } from '@/services/api'
 import { ApiError } from '@/services/api/types'
+import { refundFailureText } from '@/services/refund/failure'
 import { classifyFailure, classifySuccess, type RefundWriteResult } from '@/services/refund/classify'
 import {
   BLOCKING_PHASES,
@@ -174,7 +175,8 @@ async function applyResult(result: RefundWriteResult, current: RecoveryContext) 
   switch (result.kind) {
     case 'LOCATED': {
       ctx.value = await patchRecovery(s, no, { phase: 'LOCATED', refundId: result.refundId, note: null })
-      toast.success('退款申请已受理', { description: `退款单号 ${result.refundId}，处理结果以退款详情为准` })
+      if (result.failure) toast.error('退款失败', { description: result.failure })
+      else toast.success('退款申请已受理', { description: `退款单号 ${result.refundId}，处理结果以退款详情为准` })
       open.value = false
       emit('created', result.refundId)
       return
@@ -262,7 +264,7 @@ async function queryResult(silent = false) {
     const found = await api.refunds.findByMerchantRefundNo(c.paymentId, c.merchantRefundNo)
     const r = found.refund
     if (r.paymentId === c.paymentId && r.merchantRefundNo === c.merchantRefundNo && amountEquals(r.amount, c.amount)) {
-      await applyResult({ kind: 'LOCATED', refundId: r.id }, c)
+      await applyResult({ kind: 'LOCATED', refundId: r.id, failure: refundFailureText(r) }, c)
       return
     }
     ctx.value = await patchRecovery(s, c.merchantRefundNo, { lastCheckedAt: now, note: '查询到的记录与本次申请不一致，请联系客服核实' })
