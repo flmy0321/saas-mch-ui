@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, FileSearch, Info } from '@lucide/vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
@@ -14,7 +15,7 @@ import MoneyDisplay from '@/components/business/MoneyDisplay.vue'
 import RefundStatusBadge from '@/components/business/RefundStatusBadge.vue'
 import WebhookDeliveryList from '@/components/business/WebhookDeliveryList.vue'
 import { useAsync } from '@/composables/useAsync'
-import { api } from '@/services/api'
+import { api, ApiError } from '@/services/api'
 import { formatDateTime } from '@/utils/format'
 
 const route = useRoute()
@@ -39,6 +40,45 @@ const items = computed(() => {
   ]
 })
 
+const confirmOpen = ref(false)
+const closing = ref(false)
+const pendingId = ref('')
+const endMessage = ref('')
+watch(id, () => {
+  confirmOpen.value = false
+  endMessage.value = ''
+})
+
+async function closeRefund() {
+  const no = id.value
+  if (!api.refunds.close || closing.value || pendingId.value === no || r.value?.id !== no || r.value.status !== 'SUSPENDED') return
+  closing.value = true
+  endMessage.value = ''
+  try {
+    const result = await api.refunds.close(no)
+    if (id.value !== no) return
+    pendingId.value = no
+    if (result.status === 'CLOSED') await refreshRefund()
+    else endMessage.value = '已提交结束请求，待渠道确认。请稍后点击「刷新状态」。'
+  } catch (error) {
+    if (id.value !== no) return
+    if (error instanceof ApiError && [400, 401, 403, 404, 409].includes(error.httpStatus ?? 0)) {
+      endMessage.value = error.message
+    } else {
+      pendingId.value = no
+      endMessage.value = '结束结果待确认，请刷新原退款状态，勿重复提交。'
+    }
+  } finally {
+    closing.value = false
+    confirmOpen.value = false
+  }
+}
+
+async function refreshRefund() {
+  await Promise.all([detail.reload(), deliveries.reload()])
+  if (r.value?.status !== 'SUSPENDED') endMessage.value = ''
+}
+
 const statusHint = computed(() => {
   switch (r.value?.status) {
     case 'PROCESSING':
@@ -46,7 +86,9 @@ const statusHint = computed(() => {
       return '退款正在渠道处理中，通常 1-3 个工作日内完成，结果会通过 Webhook 通知。'
     // 3.8.4：视图只有状态，没有挂起原因、重试策略或失败原因，不推测也不提示重新发起
     case 'SUSPENDED':
-      return '退款已挂起，待核实；挂起期间仍占用该订单的可退额度。'
+      return '退款已中断，仍占用可退额度。确认结束后，这笔退款将不再继续。'
+    case 'CLOSED':
+      return '退款已关闭，本笔占用的可退额度已释放。'
     case 'FAILED':
       return '退款失败。'
     default:
@@ -78,6 +120,7 @@ const statusHint = computed(() => {
           <Skeleton v-else class="h-4 w-56" />
         </template>
         <template #actions>
+          <Button :disabled="closing || detail.loading.value" @click="refreshRefund">刷新状态</Button>
           <Button v-if="r" :as="RouterLink" :to="`/payments/${r.paymentId}`">查看原支付订单</Button>
         </template>
       </PageHeader>
@@ -96,6 +139,15 @@ const statusHint = computed(() => {
               >
                 <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />{{ statusHint }}
               </p>
+              <div v-if="api.refunds.close && r.id === id && r.status === 'SUSPENDED'" class="mt-4 flex flex-wrap items-center gap-3">
+                <Button v-if="pendingId !== id" variant="danger" :disabled="detail.loading.value || closing" @click="confirmOpen = true">结束退款</Button>
+                <span v-if="endMessage" role="status" class="text-sm text-muted-foreground">{{ endMessage }}</span>
+                <ConfirmDialog v-model:open="confirmOpen" title="确认结束这笔退款？" danger confirm-text="确认结束" :loading="closing"
+                  description="渠道确认关闭后，这笔退款将不再退回给付款人。此操作无法撤销。" @confirm="closeRefund">
+                  <p class="break-all text-sm">平台退款号 {{ r.id }}</p>
+                  <MoneyDisplay :amount="r.amount" size="xl" class="mt-2 block" />
+                </ConfirmDialog>
+              </div>
             </template>
           </Card>
 

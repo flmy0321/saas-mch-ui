@@ -648,6 +648,14 @@ export const httpApi: MerchantApi = {
         body: { paymentId: input.paymentId, amount: input.amount, merchantRefundNo: input.merchantRefundNo, reason: input.reason },
         rawSuccess: true,
       }),
+    close: async (id) => {
+      const reply = await request<unknown>(`/refunds/${seg(id)}/close`, { method: 'POST', body: {} })
+      if (reply && typeof reply === 'object' && 'refundNo' in reply && reply.refundNo === id && 'status' in reply &&
+          (reply.status === 'SUSPENDED' || reply.status === 'PROCESSING' || reply.status === 'CLOSED')) {
+        return { refundNo: id, status: reply.status }
+      }
+      throw new ApiError('结束结果待确认，请查询原退款号', 'UPSTREAM_UNKNOWN')
+    },
     findByMerchantRefundNo: async (paymentId, merchantRefundNo) =>
       parseRefundExact(
         await request<unknown>(`/refunds/by-merchant-refund-no/${seg(merchantRefundNo)}`, { query: { paymentId } }),

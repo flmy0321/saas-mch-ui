@@ -96,6 +96,8 @@ export interface MerchantApi {
     get(id: string): Promise<RefundViewSingle>
     /** 资金写操作：结果须经 classifyRefundWrite 分类，不得把 resolve 直接当作成功 */
     create(input: CreateRefundInput): Promise<unknown>
+    /** 仅真实后端支持。受理后须查询原退款号确认。 */
+    close?(id: string): Promise<{ refundNo: string; status: 'SUSPENDED' | 'PROCESSING' | 'CLOSED' }>
     /** 协议 3.8.4：两个请求键必须同时匹配；找不到统一 404 NOT_FOUND，不带 authoritative */
     findByMerchantRefundNo(paymentId: string, merchantRefundNo: string): Promise<RefundViewSingle>
   }
