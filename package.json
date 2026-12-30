@@ -4,6 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "upgrade": "node scripts/release.mjs upgrade",
+    "deploy": "node scripts/release.mjs deploy",
+    "rollback": "node scripts/release.mjs rollback",
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "vue-tsc -b && vite build",
     "typecheck": "vue-tsc -b --noEmit",
